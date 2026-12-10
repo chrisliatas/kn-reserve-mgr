@@ -39,7 +39,7 @@ from kyberReserve.utils import (
 
 lgr = logging.getLogger(__name__)
 
-KNRESERVE_GATEWAY_HOST = "https://gateway.knreserve.com"
+KNRESERVE_GATEWAY_HOST = "https://gateway.kipseli.win"
 
 
 def response_stats(func) -> Callable:
