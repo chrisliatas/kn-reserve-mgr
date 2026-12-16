@@ -1204,6 +1204,24 @@ class ReserveClient:
         banned = response["success"]["blacklist"]
         return self._blacklist_addresses(banned)
 
+    def get_verified_addresses(self) -> dict[str, Any]:
+        """Get verified addresses and their descriptions."""
+        return self.requestGET(
+            self.endpoints["setting-v4_v4_verified-addr"].full_path()
+        )
+
+    def set_verified_addresses(self, addresses: list[dict[str, str]]) -> dict[str, Any]:
+        """Add verified addresses using address/description objects."""
+        return self.requestPOST(
+            self.endpoints["setting-v4_v4_verified-addr"].full_path(), json=addresses
+        )
+
+    def delete_verified_addresses(self, addresses: list[str]) -> dict[str, Any]:
+        """Remove verified addresses using a list of address strings."""
+        return self.requestDELETE(
+            self.endpoints["setting-v4_v4_verified-addr"].full_path(), json=addresses
+        )
+
     def blacklist_set(
         self, list_of_addresses_and_desc: list, list_type="add"
     ) -> dict[str, Any]:
@@ -2273,6 +2291,77 @@ class ReserveClient:
         else:
             lgr.error(f"Request failed, with: {resp['failed']}")
         return []
+
+    def get_ki4_trades(
+        self,
+        from_block: int,
+        to_block: int,
+        limit: int = 100,
+        cursor: str | None = None,
+        *,
+        tx_hash: str | None = None,
+        level: str | None = None,
+        venue: str | None = None,
+        maker: str | None = None,
+        taker: str | None = None,
+        execution_taker: str | None = None,
+        asset: str | None = None,
+    ) -> dict[str, Any]:
+        """Get one page of published KI4 Ethereum trades and 1s/5s markouts.
+
+        Block bounds are inclusive (at most 50,000 blocks). Pass next_cursor
+        from the response data to read the next page at the same revision.
+        """
+        if any(
+            isinstance(v, bool) or not isinstance(v, int)
+            for v in (from_block, to_block, limit)
+        ):
+            return {"failed": "block bounds and limit must be integers"}
+        if from_block < 0 or to_block < from_block or to_block - from_block + 1 > 50000:
+            return {"failed": "block range must contain 1 to 50000 blocks"}
+        if not 1 <= limit <= 1000:
+            return {"failed": "limit must be between 1 and 1000"}
+        params: dict[str, Any] = {
+            "from_block": from_block,
+            "to_block": to_block,
+            "limit": limit,
+        }
+        filters = {
+            "cursor": cursor,
+            "tx_hash": tx_hash,
+            "level": level,
+            "venue": venue,
+            "maker": maker,
+            "taker": taker,
+            "execution_taker": execution_taker,
+            "asset": asset,
+        }
+        params.update(
+            {key: value for key, value in filters.items() if value is not None}
+        )
+        ep = self.endpoints["ki4_trades"]
+        response = self.requestGET_url(
+            ep.full_url(), params=params, timeout=self.timeout, secured=ep.secured
+        )
+        if "failed" in response:
+            return response
+        try:
+            payload = response["success"].json()
+        except requests.exceptions.JSONDecodeError as exc:
+            return {"failed": f"Invalid KI4 JSON: {exc}"}
+        if not isinstance(payload, dict) or payload.get("success") is not True:
+            return {
+                "failed": (
+                    str(payload.get("error", "Invalid KI4 response"))
+                    if isinstance(payload, dict)
+                    else "Invalid KI4 response"
+                )
+            }
+        return (
+            {"success": payload["data"]}
+            if "data" in payload
+            else {"failed": "KI4 response missing data"}
+        )
 
     def get_general_tradelogs(
         self,
