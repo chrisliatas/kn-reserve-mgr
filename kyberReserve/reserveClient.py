@@ -2363,6 +2363,61 @@ class ReserveClient:
             else {"failed": "KI4 response missing data"}
         )
 
+    def get_ki4_address_markouts(
+        self,
+        from_block: int,
+        to_block: int,
+        limit: int = 200,
+        cursor: str | None = None,
+        *,
+        address: str | None = None,
+        status: str | None = None,
+    ) -> dict[str, Any]:
+        """Get one revision-pinned page of KI4 per-address trade balance changes."""
+        if any(
+            isinstance(value, bool) or not isinstance(value, int)
+            for value in (from_block, to_block, limit)
+        ):
+            return {"failed": "block bounds and limit must be integers"}
+        if from_block < 0 or to_block < from_block or to_block - from_block + 1 > 5000:
+            return {"failed": "block range must contain 1 to 5000 blocks"}
+        if not 1 <= limit <= 5000:
+            return {"failed": "limit must be between 1 and 5000"}
+        params: dict[str, Any] = {
+            "from_block": from_block,
+            "to_block": to_block,
+            "limit": limit,
+        }
+        if cursor is not None:
+            params["cursor"] = cursor
+        if address is not None:
+            params["address"] = address
+        if status is not None:
+            params["status"] = status
+        endpoint = self.endpoints["ki4_address-markouts"]
+        response = self.requestGET_url(
+            endpoint.full_url(),
+            params=params,
+            timeout=self.timeout,
+            secured=endpoint.secured,
+        )
+        if "failed" in response:
+            return response
+        try:
+            payload = response["success"].json()
+        except requests.exceptions.JSONDecodeError as exc:
+            return {"failed": f"Invalid KI4 address-markouts JSON: {exc}"}
+        if not isinstance(payload, dict) or payload.get("success") is not True:
+            reason = (
+                str(payload.get("error", "Invalid KI4 response"))
+                if isinstance(payload, dict)
+                else "Invalid KI4 response"
+            )
+            return {"failed": reason}
+        if "data" not in payload:
+            return {"failed": "KI4 address-markouts response missing data"}
+        return {"success": payload["data"]}
+
     def get_general_tradelogs(
         self,
         from_time: int,
