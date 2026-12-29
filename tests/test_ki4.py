@@ -14,7 +14,7 @@ class TestKI4(unittest.TestCase):
                 path="trades",
                 base="ki4",
                 sub_base="",
-                url="https://gateway.kipseli.win",
+                url="https://g2.int.kipseli.win",
                 methods=["GET"],
                 secured=True,
                 options={},
@@ -25,7 +25,7 @@ class TestKI4(unittest.TestCase):
                 path="address-markouts",
                 base="ki4",
                 sub_base="",
-                url="https://gateway.kipseli.win",
+                url="https://g2.int.kipseli.win",
                 methods=["GET"],
                 secured=True,
                 options={},
@@ -46,7 +46,7 @@ class TestKI4(unittest.TestCase):
             )
         self.assertEqual(result, {"success": page})
         request.assert_called_once_with(
-            "https://gateway.kipseli.win/ki4/trades",
+            "https://g2.int.kipseli.win/ki4/trades",
             params={
                 "from_block": 10,
                 "to_block": 20,
@@ -86,7 +86,7 @@ class TestKI4(unittest.TestCase):
             )
         self.assertEqual(result, {"success": page})
         request.assert_called_once_with(
-            "https://gateway.kipseli.win/ki4/address-markouts",
+            "https://g2.int.kipseli.win/ki4/address-markouts",
             params={
                 "from_block": 100,
                 "to_block": 200,
